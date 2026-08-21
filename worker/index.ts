@@ -1,5 +1,7 @@
-export default {
-  fetch(request) {
+import { DurableObject } from "cloudflare:workers";
+
+export class App extends DurableObject {
+  async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
@@ -8,5 +10,5 @@ export default {
       });
     }
 		return new Response(null, { status: 404 });
-  },
-} satisfies ExportedHandler<Env>;
+  }
+}
