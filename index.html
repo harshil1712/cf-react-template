@@ -5,9 +5,21 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>cf-react-template</title>
+    <style>
+      /* Shown until React hydrates — covers the facet/API wake after R2 shell paint. */
+      #boot-skeleton {
+        min-height: 40vh;
+        display: grid;
+        place-items: center;
+        font: 15px/1.4 system-ui, sans-serif;
+        color: #5b5b5b;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-skeleton" aria-busy="true" aria-live="polite">Loading…</div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

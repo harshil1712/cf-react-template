@@ -1,13 +1,47 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import cloudflareLogo from './assets/cloudflare.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useEffect, useState } from "react";
+import reactLogo from "./assets/react.svg";
+import viteLogo from "./assets/vite.svg";
+import cloudflareLogo from "./assets/cloudflare.svg";
+import heroImg from "./assets/hero.png";
+import "./App.css";
 
+type LoadState =
+  | { status: "loading" }
+  | { status: "ready"; name: string }
+  | { status: "error"; message: string };
+
+/**
+ * Pattern for Yukt-hosted apps: shell/JS paint from R2 immediately, then the
+ * first `/api/*` call may wait on the facet DO. Gate the UI on that fetch so
+ * users see a skeleton instead of a blank or stale "unknown".
+ */
 function App() {
-  const [count, setCount] = useState(0)
-  const [name, setName] = useState('unknown')
+  const [count, setCount] = useState(0);
+  const [api, setApi] = useState<LoadState>({ status: "loading" });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("./api/");
+        if (!res.ok) throw new Error(`API ${res.status}`);
+        const data = (await res.json()) as { name?: string };
+        if (!cancelled) {
+          setApi({ status: "ready", name: data.name ?? "unknown" });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setApi({
+            status: "error",
+            message: err instanceof Error ? err.message : String(err)
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <>
@@ -20,10 +54,18 @@ function App() {
         <div>
           <h1>Get started with Cloudflare</h1>
           <p>
-            Edit <code>src/App.tsx</code> or <code>worker/index.ts</code> and save to test <code>HMR</code>
+            Edit <code>src/App.tsx</code> or <code>worker/index.ts</code> and
+            save to test <code>HMR</code>
           </p>
         </div>
-        <ul style={{ display: 'flex', gap: '1rem', listStyle: 'none', padding: 0 }}>
+        <ul
+          style={{
+            display: "flex",
+            gap: "1rem",
+            listStyle: "none",
+            padding: 0
+          }}
+        >
           <li>
             <button
               className="counter"
@@ -33,21 +75,37 @@ function App() {
             </button>
           </li>
           <li>
-          <button
-            className="counter"
-            onClick={() => {
-              fetch('/api/')
-                .then((res) => res.json())
-                .then((data) => setName(data.name))
-            }}
-            aria-label='get name'
-          >
-            Name from API is: {name}
-          </button>
+            <button
+              className="counter"
+              onClick={() => {
+                setApi({ status: "loading" });
+                fetch("./api/")
+                  .then((res) => {
+                    if (!res.ok) throw new Error(`API ${res.status}`);
+                    return res.json() as Promise<{ name?: string }>;
+                  })
+                  .then((data) =>
+                    setApi({ status: "ready", name: data.name ?? "unknown" })
+                  )
+                  .catch((err) =>
+                    setApi({
+                      status: "error",
+                      message:
+                        err instanceof Error ? err.message : String(err)
+                    })
+                  );
+              }}
+              aria-label="get name"
+              aria-busy={api.status === "loading"}
+            >
+              {api.status === "loading"
+                ? "Loading API…"
+                : api.status === "error"
+                  ? `API error: ${api.message}`
+                  : `Name from API is: ${api.name}`}
+            </button>
           </li>
         </ul>
-
-
       </section>
 
       <div className="ticks"></div>
@@ -142,7 +200,7 @@ function App() {
       <div className="ticks"></div>
       <section id="spacer"></section>
     </>
-  )
+  );
 }
 
-export default App
+export default App;
